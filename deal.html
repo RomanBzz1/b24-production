@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Производство — детали</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f4f4f6;color:#333;font-size:13px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+.topbar{background:#fff;border-bottom:1px solid #e0e0e0;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.month-nav{display:flex;align-items:center;gap:6px}
+.month-label{font-size:12px;font-weight:600;color:#333;min-width:120px;text-align:center}
+.btn{padding:4px 10px;font-size:11px;border:1px solid #d0d0d0;border-radius:5px;background:#fff;color:#555;cursor:pointer;transition:all .15s}
+.btn:hover{background:#f0f0f0}
+.btn-primary{background:#3b4eb8;border-color:#3b4eb8;color:#fff}
+.btn-primary:hover{background:#2d3d9a}
+.deal-badge{font-size:11px;color:#aaa;background:#f5f5f5;padding:3px 8px;border-radius:4px}
+
+.layout{display:flex;flex:1;overflow:hidden}
+
+/* ЛЕВАЯ КОЛОНКА */
+.sidebar{width:210px;flex-shrink:0;background:#fff;border-right:1px solid #e0e0e0;display:flex;flex-direction:column;overflow:hidden}
+.sidebar-header{padding:8px 12px;border-bottom:1px solid #f0f0f0;font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.count-badge{background:#e8eaff;color:#3b4eb8;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700}
+.sidebar-list{flex:1;overflow-y:auto;padding:8px}
+
+.sidebar-item{background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:7px 9px;margin-bottom:6px;cursor:grab;transition:border-color .15s,box-shadow .15s;user-select:none}
+.sidebar-item:hover{border-color:#3b4eb8;box-shadow:0 2px 6px rgba(59,78,184,.1)}
+.sidebar-item.dragging{opacity:.35;cursor:grabbing}
+.si-name{font-size:11px;font-weight:600;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.si-meta{font-size:10px;color:#aaa;margin-top:2px;display:flex;align-items:center;gap:4px}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-high{background:#d94040}.dot-mid{background:#e09000}.dot-low{background:#2e9a5a}.dot-none{background:#ccc}
+
+/* КАЛЕНДАРЬ */
+.cal-area{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.cal-filters{padding:6px 12px;background:#fff;border-bottom:1px solid #f0f0f0;display:flex;gap:5px;align-items:center;flex-shrink:0;flex-wrap:wrap}
+.filter-label{font-size:10px;color:#aaa;font-weight:600}
+.filter-btn{padding:2px 9px;font-size:10px;border:1px solid #d0d0d0;border-radius:20px;background:#fff;color:#666;cursor:pointer;transition:all .15s}
+.filter-btn:hover{border-color:#3b4eb8;color:#3b4eb8}
+.filter-btn.active{background:#3b4eb8;border-color:#3b4eb8;color:#fff}
+
+.cal-scroll{flex:1;overflow:auto;padding:10px}
+.cal-table-wrap{background:#fff;border-radius:8px;border:1px solid #e8e8e8;overflow:hidden;min-width:650px}
+.cal-table{border-collapse:collapse;width:100%}
+.cal-table th{font-size:9px;color:#999;font-weight:600;padding:5px 1px;border-bottom:1px solid #e8e8e8;text-align:center;min-width:34px;background:#fafafa}
+.cal-table th.th-machine{text-align:left;padding:5px 10px;min-width:130px;font-size:10px}
+.cal-table th.th-today{color:#3b4eb8;font-weight:700}
+.cal-table th.th-we{color:#ddd}
+.td-machine{padding:5px 10px;font-size:10px;font-weight:600;color:#333;white-space:nowrap;border-right:1px solid #e8e8e8;background:#fafafa;vertical-align:middle}
+.td-machine .mtype{font-size:9px;color:#bbb;font-weight:400;display:block;margin-top:1px}
+.td-day{padding:1px;height:36px;border:0.5px solid #f0f0f0;vertical-align:top;position:relative}
+.td-today{background:#f0f3ff}
+.td-we{background:#fafafa}
+.td-drop{background:#e8edff!important;outline:2px dashed #3b4eb8;outline-offset:-2px}
+
+.cal-block{border-radius:3px;padding:0 5px;font-size:9px;font-weight:600;cursor:grab;white-space:nowrap;height:28px;line-height:28px;overflow:hidden;text-overflow:ellipsis;position:absolute;top:4px;left:2px;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.1);display:flex;align-items:center;gap:3px;transition:box-shadow .15s}
+.cal-block:hover{box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.cal-block.dragging{opacity:.35}
+.cb-text{overflow:hidden;text-overflow:ellipsis;flex:1;white-space:nowrap}
+.cb-del{flex-shrink:0;opacity:0;font-size:10px;cursor:pointer;padding:1px 2px;line-height:1}
+.cal-block:hover .cb-del{opacity:.6}
+
+.cb-high{background:#fdd0d0;color:#7a0000}
+.cb-mid{background:#fff0cc;color:#5a3a00}
+.cb-low{background:#d0f0e0;color:#0a4a2a}
+.cb-none{background:#dce8ff;color:#1a2f8a}
+
+.loading{display:flex;align-items:center;gap:8px;color:#aaa;font-size:12px;padding:16px}
+.spinner{width:14px;height:14px;border:2px solid #e0e0e0;border-top-color:#3b4eb8;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.empty{padding:20px;text-align:center;color:#bbb;font-size:12px;line-height:1.7}
+.error-box{background:#fff0ee;border:1px solid #f0c0b0;border-radius:6px;padding:10px 13px;font-size:11px;color:#8a2500;margin:10px}
+
+.toast{position:fixed;bottom:16px;right:16px;background:#222;color:#fff;padding:7px 13px;border-radius:6px;font-size:11px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9999}
+.toast.show{opacity:1}
+
+.tip{position:fixed;background:#fff;border:1px solid #ddd;border-radius:6px;padding:8px 11px;font-size:11px;color:#333;pointer-events:none;opacity:0;transition:opacity .1s;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.1);max-width:200px}
+.tip.show{opacity:1}
+.tip-title{font-weight:700;margin-bottom:3px}
+.tip-row{color:#888;margin-top:2px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="month-nav">
+      <button class="btn" onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" id="month-label"></span>
+      <button class="btn" onclick="changeMonth(1)">›</button>
+    </div>
+    <span class="deal-badge" id="deal-badge">Сделка загружается...</span>
+  </div>
+  <button class="btn btn-primary" onclick="loadData()">↻ Обновить</button>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      Не назначены
+      <span class="count-badge" id="unassigned-count">0</span>
+    </div>
+    <div class="sidebar-list" id="sidebar-list">
+      <div class="loading"><div class="spinner"></div> Загрузка...</div>
+    </div>
+  </div>
+
+  <div class="cal-area">
+    <div class="cal-filters">
+      <span class="filter-label">Станки:</span>
+      <button class="filter-btn active" onclick="filterMachine('all',this)">Все</button>
+      <button class="filter-btn" onclick="filterMachine('tok',this)">Токарные</button>
+      <button class="filter-btn" onclick="filterMachine('frez',this)">Фрезерные</button>
+      <button class="filter-btn" onclick="filterMachine('svar',this)">Сварка</button>
+      <button class="filter-btn" onclick="filterMachine('other',this)">Прочие</button>
+    </div>
+    <div class="cal-scroll">
+      <div class="cal-table-wrap">
+        <table class="cal-table">
+          <thead id="cal-head"></thead>
+          <tbody id="cal-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const WEBHOOK    = 'https://b24-ewqe4l.bitrix24.ru/rest/1/io73y60te60lptd3/';
+const SMART_ID   = 1038;
+const F_DEAL     = 'UF_CRM_7_1782219395';
+const F_MACHINE  = 'UF_CRM_7_1782218633163';
+const F_START    = 'UF_CRM_7_1782218682487';
+const F_END      = 'UF_CRM_7_1782218690328';
+const F_PRIORITY = 'UF_CRM_7_1782218709601';
+
+const MACHINES = [
+  {id:'tok1', name:'Токарный 1К62',   type:'tok',   label:'Токарный'},
+  {id:'tok2', name:'Токарный 16К20',  type:'tok',   label:'Токарный'},
+  {id:'tok3', name:'Токарный ЧПУ',    type:'tok',   label:'Токарный ЧПУ'},
+  {id:'frez1',name:'Фрезерный 6М82',  type:'frez',  label:'Фрезерный'},
+  {id:'frez2',name:'Фрезерный ЧПУ',   type:'frez',  label:'Фрезерный ЧПУ'},
+  {id:'kar1', name:'Карусельный 1516', type:'frez',  label:'Карусельный'},
+  {id:'svar1',name:'Сварочный пост 1', type:'svar',  label:'Сварка'},
+  {id:'svar2',name:'Сварочный пост 2', type:'svar',  label:'Сварка'},
+  {id:'rast1',name:'Расточной',        type:'other', label:'Расточной'},
+];
+
+const PRIO_COLOR = {'Высокий':'cb-high','Средний':'cb-mid','Низкий':'cb-low','':'cb-none'};
+const PRIO_DOT   = {'Высокий':'dot-high','Средний':'dot-mid','Низкий':'dot-low','':'dot-none'};
+
+let allItems = [];
+let dealId = null;
+let dealTitle = '';
+let currentFilter = 'all';
+let currentYear, currentMonth;
+let dragItem = null, dragSource = null;
+
+const today = new Date();
+
+// --- получаем ID сделки из URL или BX24 placement ---
+function getDealId() {
+  const p = new URLSearchParams(window.location.search);
+  return p.get('ENTITY_ID') || p.get('entity_id') || p.get('ID') || p.get('id');
+}
+
+async function b24(method, params={}) {
+  const body = new URLSearchParams();
+  (function flat(obj, pfx) {
+    Object.entries(obj).forEach(([k,v]) => {
+      const key = pfx ? `${pfx}[${k}]` : k;
+      if (v && typeof v==='object' && !Array.isArray(v)) flat(v,key);
+      else if (Array.isArray(v)) v.forEach((x,i)=>body.append(`${key}[${i}]`,x));
+      else if (v!==undefined && v!==null) body.append(key, v);
+    });
+  })(params,'');
+  const r = await fetch(WEBHOOK + method + '.json', {method:'POST', body});
+  const j = await r.json();
+  if (j.error) throw new Error(j.error_description || j.error);
+  return j.result;
+}
+
+async function init() {
+  currentYear  = today.getFullYear();
+  currentMonth = today.getMonth();
+  updateMonthLabel();
+
+  dealId = getDealId();
+
+  // Слушаем placement event от Б24
+  window.addEventListener('message', e => {
+    if (e.data && (e.data.ENTITY_ID || e.data.entity_id)) {
+      dealId = e.data.ENTITY_ID || e.data.entity_id;
+      loadData();
+    }
+  });
+
+  if (dealId) {
+    loadData();
+  } else {
+    // пробуем BX24 JS SDK если доступен
+    if (window.BX24) {
+      BX24.init(() => {
+        const placement = BX24.placement.info();
+        dealId = placement.options && (placement.options.ID || placement.options.id);
+        if (dealId) loadData();
+        else showError('Не удалось получить ID сделки');
+      });
+    } else {
+      showError('Откройте вкладку из карточки сделки');
+    }
+  }
+}
+
+function showError(msg) {
+  document.getElementById('sidebar-list').innerHTML =
+    `<div class="error-box">${msg}</div>`;
+  document.getElementById('deal-badge').textContent = 'Ошибка';
+}
+
+async function loadData() {
+  if (!dealId) return;
+  document.getElementById('sidebar-list').innerHTML =
+    '<div class="loading"><div class="spinner"></div> Загрузка...</div>';
+
+  try {
+    // Загружаем название сделки
+    try {
+      const d = await b24('crm.deal.get', {id: dealId});
+      dealTitle = d.TITLE || `Сделка #${dealId}`;
+      document.getElementById('deal-badge').textContent = dealTitle;
+    } catch(e) {
+      document.getElementById('deal-badge').textContent = `Сделка #${dealId}`;
+    }
+
+    // Загружаем детали привязанные к этой сделке
+    let items = [], start = 0;
+    while(true) {
+      const res = await b24('crm.item.list', {
+        entityTypeId: SMART_ID,
+        filter: { [F_DEAL]: dealId },
+        select: ['id','title', F_MACHINE, F_START, F_END, F_PRIORITY],
+        start
+      });
+      items = items.concat(res.items || []);
+      if ((res.items||[]).length < 50) break;
+      start += 50;
+    }
+
+    allItems = items.map(i => ({
+      id:       i.id,
+      title:    i.title || `Деталь #${i.id}`,
+      machine:  i[F_MACHINE]  || '',
+      dateStart:i[F_START]    || '',
+      dateEnd:  i[F_END]      || '',
+      priority: i[F_PRIORITY] || '',
+    }));
+
+    renderSidebar();
+    renderCalendar();
+
+    if (!allItems.length) {
+      document.getElementById('sidebar-list').innerHTML =
+        '<div class="empty">Нет деталей привязанных к этой сделке.<br>Создайте элементы в смарте «Детали» и укажите эту сделку в поле «Сделка ID».</div>';
+    }
+  } catch(e) {
+    showError('Ошибка загрузки: ' + e.message);
+  }
+}
+
+// --- SIDEBAR ---
+function renderSidebar() {
+  const unassigned = allItems.filter(i => !i.machine || !i.dateStart || !i.dateEnd);
+  document.getElementById('unassigned-count').textContent = unassigned.length;
+  const list = document.getElementById('sidebar-list');
+  if (!unassigned.length) {
+    list.innerHTML = '<div class="empty">Все детали распределены по станкам 🎉</div>';
+    return;
+  }
+  list.innerHTML = '';
+  unassigned.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'sidebar-item';
+    el.draggable = true;
+    el.dataset.id = item.id;
+    const dot = PRIO_DOT[item.priority] || 'dot-none';
+    el.innerHTML = `
+      <div class="si-name" title="${esc(item.title)}">${esc(item.title)}</div>
+      <div class="si-meta"><span class="dot ${dot}"></span>${item.priority || '— приоритет не указан'}</div>`;
+    el.addEventListener('dragstart', e => startDrag(e, item, 'sidebar', el));
+    el.addEventListener('dragend',   e => endDrag(el));
+    list.appendChild(el);
+  });
+}
+
+// --- CALENDAR ---
+function getDays() { return new Date(currentYear, currentMonth+1, 0).getDate(); }
+
+function renderCalendar() {
+  const days   = getDays();
+  const todayD = (today.getFullYear()===currentYear && today.getMonth()===currentMonth) ? today.getDate() : -1;
+  const machines = currentFilter==='all' ? MACHINES : MACHINES.filter(m=>m.type===currentFilter);
+  const CELL_W = 34;
+
+  // HEAD
+  let hhtml = '<tr><th class="th-machine">Станок</th>';
+  for(let d=1;d<=days;d++) {
+    const dow = new Date(currentYear,currentMonth,d).getDay();
+    const we  = dow===0||dow===6;
+    hhtml += `<th class="${d===todayD?'th-today':''} ${we?'th-we':''}">${d}</th>`;
+  }
+  document.getElementById('cal-head').innerHTML = hhtml+'</tr>';
+
+  // BODY
+  const assigned = allItems.filter(i=>i.machine&&i.dateStart&&i.dateEnd);
+  let bhtml = '';
+
+  machines.forEach(m => {
+    const mItems = assigned.filter(i => {
+      const mn = Array.isArray(i.machine) ? i.machine[0] : i.machine;
+      return mn === m.name;
+    });
+    bhtml += `<tr><td class="td-machine">${m.name}<span class="mtype">${m.label}</span></td>`;
+    for(let d=1;d<=days;d++) {
+      const dow = new Date(currentYear,currentMonth,d).getDay();
+      const we  = dow===0||dow===6;
+      const isTod = d===todayD;
+      const ev = mItems.find(i => {
+        const s = new Date(i.dateStart);
+        return s.getFullYear()===currentYear && s.getMonth()===currentMonth && s.getDate()===d;
+      });
+      let inner = '';
+      if(ev) {
+        const e2  = new Date(ev.dateEnd);
+        const eDay = Math.min(e2.getDate(), days);
+        const span = eDay - d + 1;
+        const w = Math.max(span*CELL_W-4, CELL_W-4);
+        const cls = PRIO_COLOR[ev.priority]||'cb-none';
+        inner = `<div class="cal-block ${cls}" style="width:${w}px" draggable="true"
+          data-id="${ev.id}"
+          onmouseenter="showTip(event,'${esc(ev.title)}','${esc(ev.machine)}','${ev.dateStart.slice(0,10)}','${ev.dateEnd.slice(0,10)}')"
+          onmouseleave="hideTip()"
+          ondragstart="startDrag(event,allItems.find(x=>x.id==${ev.id}),'calendar',this)"
+          ondragend="endDrag(this)"
+        ><span class="cb-text">${esc(ev.title)}</span>
+        <span class="cb-del" onclick="unassign(${ev.id},event)" title="Убрать">✕</span></div>`;
+      }
+      bhtml += `<td class="td-day${isTod?' td-today':''}${we?' td-we':''}" style="position:relative"
+        data-machine="${esc(m.name)}" data-day="${d}"
+        ondragover="onOver(event)" ondragleave="onLeave(event)" ondrop="onDrop(event)"
+      >${inner}</td>`;
+    }
+    bhtml += '</tr>';
+  });
+  document.getElementById('cal-body').innerHTML = bhtml;
+}
+
+// --- DRAG & DROP ---
+function startDrag(e, item, source, el) {
+  dragItem = item; dragSource = source;
+  setTimeout(()=>el.classList.add('dragging'),0);
+  e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setData('text/plain', item.id);
+}
+function endDrag(el) {
+  el && el.classList.remove('dragging');
+  document.querySelectorAll('.td-drop').forEach(c=>c.classList.remove('td-drop'));
+}
+function onOver(e)  { e.preventDefault(); e.currentTarget.classList.add('td-drop'); }
+function onLeave(e) { e.currentTarget.classList.remove('td-drop'); }
+
+async function onDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('td-drop');
+  if(!dragItem) return;
+  const machine = e.currentTarget.dataset.machine;
+  const day     = parseInt(e.currentTarget.dataset.day);
+  if(!machine||!day) return;
+
+  let duration = 1;
+  if(dragItem.dateStart && dragItem.dateEnd) {
+    const s = new Date(dragItem.dateStart), en = new Date(dragItem.dateEnd);
+    duration = Math.max(1, Math.round((en-s)/86400000)+1);
+  }
+  const s   = new Date(currentYear, currentMonth, day);
+  const end = new Date(currentYear, currentMonth, day+duration-1);
+  const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T00:00:00`;
+
+  dragItem.machine   = machine;
+  dragItem.dateStart = fmt(s);
+  dragItem.dateEnd   = fmt(end);
+  renderSidebar();
+  renderCalendar();
+  showToast(`Сохраняем: ${dragItem.title}...`);
+
+  try {
+    await b24('crm.item.update', {
+      entityTypeId: SMART_ID,
+      id: dragItem.id,
+      fields: { [F_MACHINE]: machine, [F_START]: fmt(s), [F_END]: fmt(end) }
+    });
+    showToast(`✓ ${dragItem.title}`);
+  } catch(err) {
+    showToast(`Ошибка: ${err.message}`);
+    dragItem.machine=''; dragItem.dateStart=''; dragItem.dateEnd='';
+    renderSidebar(); renderCalendar();
+  }
+  dragItem = null;
+}
+
+async function unassign(id, e) {
+  e.stopPropagation();
+  const item = allItems.find(i=>i.id==id);
+  if(!item) return;
+  item.machine=''; item.dateStart=''; item.dateEnd='';
+  renderSidebar(); renderCalendar();
+  try {
+    await b24('crm.item.update', {
+      entityTypeId: SMART_ID, id: item.id,
+      fields: { [F_MACHINE]:'', [F_START]:'', [F_END]:'' }
+    });
+    showToast(`✓ Убрано: ${item.title}`);
+  } catch(err) { showToast(`Ошибка: ${err.message}`); }
+}
+
+// --- FILTERS & MONTH ---
+function filterMachine(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCalendar();
+}
+function changeMonth(dir) {
+  currentMonth+=dir;
+  if(currentMonth>11){currentMonth=0;currentYear++;}
+  if(currentMonth<0) {currentMonth=11;currentYear--;}
+  updateMonthLabel(); renderCalendar();
+}
+function updateMonthLabel() {
+  document.getElementById('month-label').textContent =
+    new Date(currentYear,currentMonth,1).toLocaleString('ru',{month:'long',year:'numeric'});
+}
+
+// --- TOOLTIP ---
+function showTip(e,title,machine,ds,de){
+  const t=document.getElementById('tip');
+  t.innerHTML=`<div class="tip-title">${title}</div><div class="tip-row">🔩 ${machine}</div><div class="tip-row">📅 ${ds} — ${de}</div>`;
+  t.style.left=(e.clientX+12)+'px'; t.style.top=(e.clientY-8)+'px';
+  t.classList.add('show');
+}
+function hideTip(){document.getElementById('tip').classList.remove('show')}
+
+// --- TOAST ---
+let toastT;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+init();
+</script>
+</body>
+</html>
